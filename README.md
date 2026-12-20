@@ -39,21 +39,24 @@ wh upgrade         # bring every package up to date
 |---|---|
 | `index`, `index.sig` | Every package with its version, size, SHA-256 and dependencies, and the index's Ed25519 signature |
 | `NAME-VERSION-RELEASE.wpkg` | The packages (zstd-compressed tar archives) |
-| `NAME-VERSION-RELEASE.src.tar` | The complete source of each package built from upstream code: its build recipe, WormOS's patches and the unmodified upstream archives |
+| `NAME-VERSION-RELEASE.src.tar` | Sources for upstream packages, with the shared inputs described below |
+| `*.wdelta` | Optional changes from a specific older package, listed in the signed index |
 | `wormos-build-tools.tar` | The scripts every recipe is built with: the cross toolchain and kernel scripts, `wbuild`, `wpack`, `wrepo` |
 | `SHA256SUMS` | Checksums of the source archives |
 
 ## How it is kept safe
 
 - `wh update` accepts only an index signed with the WormOS key, and refuses
-  one older than the index it already has, so a mirror replaying an old
-  index cannot hold back security updates.
+  one older than the index it already has.
 - Every package must match the size and SHA-256 that the signed index
   gives for it, or it is not installed.
 - Every day, [a check](https://github.com/CrimsonMac/WormOS/actions/workflows/package-repo.yml)
   verifies the published index as a WormOS system would: its signature,
   every package against the size and SHA-256 the index gives, the
-  dependencies and the source archives.
+  required and recommended dependency names, delta sizes and digests,
+  and source and build tool checksums against GitHub asset metadata.
+- Publication compares contents, metadata, modes and links before reusing
+  a published archive. A changed package requires a new release number.
 
 The public half of the signing key, built into every WormOS system as
 `/usr/share/wh/keys/core.pub` (and in the WormOS repository as
@@ -75,14 +78,17 @@ or run `scripts/check-package-repo.sh` there, which checks everything above.
 
 ## Building the packages yourself
 
-Each package's recipe is in [`recipes/`](https://github.com/CrimsonMac/WormOS/tree/main/recipes)
+Most recipes are in [`recipes/`](https://github.com/CrimsonMac/WormOS/tree/main/recipes)
 of the WormOS repository, and [docs/building.md](https://github.com/CrimsonMac/WormOS/blob/main/docs/building.md)
-explains how to build them. The source archives here contain the same
-recipe together with the exact upstream sources a package was built from.
+explains how to build them. Kernel and toolchain builds use the scripts in
+`wormos-build-tools.tar`. The two Linux firmware packages use the same
+upstream archive. Find it in `linux-firmware-wireless-*.src.tar` alongside
+the wireless recipe. The GPU recipe is in `linux-firmware-VERSION-RELEASE.src.tar`.
 
 ## Licenses
 
-Every package keeps the license of its upstream project; the license texts
+Upgrade to `licenses` 1.0-2 or later for the 13 texts missing in 1.21.
+Every package keeps the license of its upstream project. The license texts
 are in the source archives and installed in `/usr/share/licenses`. The
 firmware package holds Intel's GPU firmware unchanged, under the licenses
 it ships with. The packages of WormOS's own programs (wh, snap, worm, the
